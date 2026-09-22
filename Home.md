@@ -2,6 +2,8 @@
 
 This Wiki is the operational entry point for deploying AuditSphereOps, a .NET 10 / Blazor / EF Core / PostgreSQL modular monolith with Microsoft Entra ID, SharePoint Online, Microsoft Graph, and optional Microsoft Purview integration.
 
+This Wiki is the primary source for deployment-guidance documentation. Update these pages first; Google Docs and other copied guides are non-authoritative convenience copies and may be stale.
+
 ## Pages
 
 - [Production Configuration Guide](Production-Configuration-Guide)

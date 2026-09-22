@@ -2,6 +2,8 @@
 
 AuditSphereOps uses Microsoft Entra ID for staff identity, local database grants for application authorization, SharePoint Online/Graph for approved document storage, and an independently configured Purview profile for records controls.
 
+This Wiki is the primary source for deployment guidance. Update it when the implementation, approved topology, or operational procedure changes; do not rely on a copied Google Doc as the current runbook.
+
 This guide is a deployment runbook. It must be read with the repository contract in [docs/SPECIFICATION.md](https://github.com/nirzaf/AuditSphere/blob/master/docs/SPECIFICATION.md) and the current execution ledger in [docs/execution/pending-tasks.md](https://github.com/nirzaf/AuditSphere/blob/codex/m365-simple-onboarding/docs/execution/pending-tasks.md).
 
 ## Current implementation boundary
