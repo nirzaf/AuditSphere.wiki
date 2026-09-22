@@ -1,123 +1,69 @@
 # Production Microsoft Entra ID Configuration
 
-This page is for the Entra administrator and deployment owner. Replace angle-bracket placeholders with approved production values. Do not paste those values into the Wiki.
+This page is for the Entra administrator and deployment owner. Replace placeholders only in the deployment secret/configuration system; never paste production values into the Wiki.
 
-## Scope and target architecture
+## Registration separation
 
-Use separate registrations and credentials for production and for each non-production environment. Keep interactive sign-in separate from app-only document and records access.
+Use separate production registrations and credentials for separate purposes:
 
-| Registration or identity | Purpose | Production boundary |
+| Identity | Purpose | Boundary |
 | --- | --- | --- |
-| `audit-web-login` | Interactive OIDC sign-in to AuditSphere | Identity scopes only; no document-worker credentials |
-| `audit-doc-worker` | Routine working-document upload, read, sync, and reconciliation | `Sites.Selected` plus explicit grants to approved working sites |
-| `audit-records-worker` | Approved snapshots, issued packages, and finalization | Separate credential and selected records/source grants |
-| Provisioning or records-admin identity | Site grants, exceptional configuration, and records operations | Manual or controlled admin path; never the general web API |
+| `audit-web-login` | Interactive OIDC sign-in | Identity only; no document-worker credential |
+| `audit-doc-worker` | Working-document provider operations | Selected approved SharePoint sites only |
+| `audit-records-worker` | Approved snapshots and final records | Separate records identity and grants |
+| Provisioning/records administrator | Exceptional grants and Purview administration | Controlled owner-operated path, not the public web process |
 
-The names above are a recommended naming convention. The important requirement is separation of purpose and least privilege. Do not load every credential into the public web process.
+The names are conventions. Separation of purpose and least privilege are the requirements.
 
-## 1. Register the production web application
+## Web registration
 
-1. In the Microsoft Entra admin center, open **App registrations** and create a production registration for the web application.
-2. Use **Accounts in this organizational directory only** unless an approved architecture requires another tenant model.
-3. Record the production **Directory (tenant) ID** and **Application (client) ID** in the deployment record.
-4. Under **Authentication**, add a Web redirect URI that exactly matches the deployed callback:
+1. Create an organizational-tenant-only production app registration.
+2. Record the tenant ID and client ID in the deployment record.
+3. Add exactly `https://<production-host>/signin-oidc` as the web redirect URI when the default callback is used. If `Identity:CallbackPath` is changed, the Entra URI must match it exactly.
+4. Do not use wildcard, localhost, alternate-host, or guessed trailing-slash redirect URIs in production.
+5. Configure the confidential credential through the approved secret/certificate reference. The current code path reads `Identity:ClientSecret`; do not claim certificate/workload-federation support unless the deployed composition implements and tests it.
+6. Keep development and staging registrations separate.
 
-   `https://<production-host>/signin-oidc`
+The web host configures the tenant authority as `https://login.microsoftonline.com/<tenant-id>/v2.0`, uses authorization-code OIDC, clears default scopes, and requests only `openid`, `profile`, and `email`. It validates the token `tid` and GUID `oid` in `Program.cs`.
 
-5. Do not add `http://localhost:5099/signin-oidc`, wildcard production URLs, alternate hostnames, or a trailing-slash variant unless the deployed application actually uses that exact value.
-6. Configure front-channel logout only if the deployed application implements and uses it. Do not invent a logout endpoint.
-7. Keep the development and staging redirect URIs in their own registrations or explicitly separated environments.
+Implementation: [`Program.cs`](https://github.com/nirzaf/AuditSphere/blob/codex/m365-simple-onboarding/src/AuditSphereOps.Web/Program.cs), [`TrustedActorResolver.cs`](https://github.com/nirzaf/AuditSphere/blob/codex/m365-simple-onboarding/src/AuditSphereOps.Web/Authentication/TrustedActorResolver.cs), and [`CurrentActorResolver.cs`](https://github.com/nirzaf/AuditSphere/blob/codex/m365-simple-onboarding/src/AuditSphereOps.Web/Authentication/CurrentActorResolver.cs).
 
-Useful Microsoft references:
+## One-time owner onboarding
 
-- [OpenID Connect protocol on the Microsoft identity platform](https://learn.microsoft.com/en-us/entra/identity-platform/v2-protocols-oidc)
-- [Redirect URI restrictions and reply URL guidance](https://learn.microsoft.com/en-us/entra/identity-platform/reply-url)
-- [Register an application with the Microsoft identity platform](https://learn.microsoft.com/en-us/graph/auth-register-app-v2)
+The setup route is `/setup/microsoft365` (also available at `/app/administration/microsoft365`). The flow is:
 
-## 2. Choose and protect production credentials
+1. Deployment owner creates a random proof out of band and configures only its hash at `Setup:BootstrapProofHash`.
+2. Configure `Setup:FirmId`, `Setup:InstallationId`, `Setup:InitialAdministratorTenantId`, and `Setup:InitialAdministratorObjectId` from the approved deployment record.
+3. The nominated owner signs in through Microsoft OIDC and enters the proof.
+4. `Microsoft365OnboardingService.ClaimAsync` verifies the hash, expiry, installation, and single-use state. It binds the setup session to the authenticated tenant/object identity.
+5. `CompleteInitialAdministratorBootstrapAsync` creates the local initial administrator binding only. It does not grant Entra, Graph, SharePoint, Exchange, or Purview administration.
+6. The administrator saves a resumable non-secret draft and proceeds with separately approved integration checks.
 
-Prefer a workload identity or federated credential, or a certificate issued and managed through the approved platform. A client secret is an exception that requires an expiry, rotation owner, custody record, and a tested rollover plan. The current AuditSphere configuration path accepts `Identity__ClientSecret` when the client-secret path is used; certificate or workload-identity support must be explicitly implemented and tested before treating it as available.
+The setup page intentionally says that it does not authenticate to Microsoft, grant permissions, or create SharePoint content. Expired/replayed proofs and wrong identities must remain denied. Never use a default proof or first-visitor ownership.
 
-Store secrets and certificate material in Infisical or the approved production secret store, then inject them at runtime. The Wiki should contain references and ownership, never secret values.
+## Local role assignment
 
-At minimum, record:
+Use `RoleAdministrationService`, not Entra directory roles, to assign AuditSphere permissions. The service binds users to exact `(TenantId, Subject)` values and keeps evidence for changes. It supports `FIRM_WIDE`, `CLIENT`, and `ENGAGEMENT` scopes; scope identifiers must match the selected client/engagement relationship.
 
-- tenant ID and client ID;
-- credential type, owner, expiry or rotation date;
-- secret-store path or reference;
-- last rotation and next rotation evidence;
-- the deployment epoch and release that consumed the credential.
+Supported local role codes currently include `Administrator`, `Partner`, `Manager`, `Staff`, `RelationshipManager`, `FinanceManager`, `FinanceReviewer`, and `ClientUser`. A user in Entra is not automatically an AuditSphere user, and a Microsoft administrator is not automatically an AuditSphere administrator.
 
-## 3. Production configuration names
+Grant behavior includes maker/checker self-elevation prevention, session-epoch invalidation, historical revocation, and last-administrator protection. Invitations create a local `/auth/landing` destination and an outbox intent; they do not prove mail delivery.
 
-The following are configuration names, not values:
+Implementation: [`RoleAdministrationService.cs`](https://github.com/nirzaf/AuditSphere/blob/codex/m365-simple-onboarding/src/AuditSphereOps.Application/Security/RoleAdministrationService.cs).
 
-```text
-ASPNETCORE_ENVIRONMENT=Production
-Identity__TenantId=<production-tenant-guid>
-Identity__ClientId=<production-web-client-guid>
-Identity__CallbackPath=/signin-oidc
-ConnectionStrings__AuditSphere=<runtime-injected-production-connection-string>
-ExternalEffects__Enabled=false
-ExternalEffects__DeploymentEpoch=<positive-deployment-epoch>
-Application__AllowSimulationAdapters=false
-```
+## Permissions and live consent
 
-For worker processes, use the worker's own secret-store references and deployment fence, including the repository's `Worker__FirmId` and `Worker__DeploymentEpoch` settings where applicable. Do not copy web-login credentials into a worker or worker credentials into the web process.
+The current repository forbids tenant-wide Graph scopes. Do not add `User.Read.All`, `Sites.Read.All`, `Sites.ReadWrite.All`, `Sites.FullControl.All`, group-write, or directory-write permissions to make onboarding convenient. A live searchable directory picker requires an explicitly approved policy exception; until then use an approved roster or verified sign-in route.
 
-Production must not start with simulation adapters or a demo actor. `ExternalEffects__Enabled=true` is appropriate only after the approved live adapters, selected grants, Purview controls, recovery posture, and evidence gates are complete.
+`Sites.Selected` plus an explicit site grant is a separate document-worker concern. Consent is not proof of effective site access; run positive and negative tests with the exact worker identity.
 
-## 4. Validate OIDC and local identity binding
+## Required identity tests
 
-The deployed application must validate the exact tenant, issuer, audience, nonce, state, and authorization-code/PKCE protections used by the implementation. Use the v2 authority for the approved tenant, for example:
+- correct tenant and mapped object ID can sign in;
+- wrong tenant, invalid callback, unmapped, disabled, revoked, or stale-session identities fail closed;
+- the initial proof cannot be replayed or claimed concurrently;
+- removing a grant denies the next protected request and queued work rechecks authority;
+- a last firm-wide administrator cannot be removed without a verified replacement;
+- client A and engagement A cannot discover or download sibling data.
 
-`https://login.microsoftonline.com/<tenant-id>/v2.0`
-
-AuditSphere identity binding must use the stable pair `(tid, oid)`:
-
-- `tid` is the Entra tenant identifier;
-- `oid` is the Entra object identifier for the subject;
-- UPN and email are display/contact attributes, not identity keys.
-
-The local binding and session checks must fail closed when the subject is from the wrong tenant, is unmapped, disabled, revoked, or has a stale session epoch. Protected operations must resolve the active local actor and firm/client/engagement scope before doing work.
-
-Capture non-secret evidence for one approved test identity: tenant, object ID, issuer, audience, local binding, and authorization result. Never attach a token, cookie, secret, or full claims dump.
-
-## 5. Keep Graph permissions separate
-
-The web-login registration should not receive document access merely because it signs users in. Use app-only permissions on separate worker registrations:
-
-| Worker | Permission design | Do not grant |
-| --- | --- | --- |
-| Working-document worker | Microsoft Graph application `Sites.Selected`, followed by site-specific grants | `Sites.Read.All`, `Sites.ReadWrite.All`, or tenant-wide access |
-| Records worker | Separate app and only the approved source/records site grants | Routine access to every SharePoint site |
-| Provisioning/records admin | Controlled admin operation for grants and exceptional records actions | General-purpose web access |
-
-`Sites.Selected` is not complete by itself: an administrator must grant the application a role on each approved site. Record the application ID, site ID, role, approver, and date for every grant. See the [Microsoft Graph permissions reference](https://learn.microsoft.com/en-us/graph/permissions-reference).
-
-## 6. Acceptance and negative tests
-
-Before enabling live effects, run and retain evidence for:
-
-- correct-tenant identity succeeds;
-- wrong-tenant identity is rejected;
-- unmapped, disabled, or revoked identity is rejected;
-- stale session epoch is rejected;
-- client A cannot access client B data;
-- the web process cannot call app-only document operations;
-- revoking a selected site grant removes effective worker access;
-- rotating the credential succeeds without widening permissions;
-- a restored deployment cannot reactivate external effects using stale local flags.
-
-## 7. Go-live checklist
-
-- [ ] Production tenant, client, callback, and environment are recorded.
-- [ ] Redirect URI was tested on the real HTTPS hostname.
-- [ ] Credential type, custody, expiry, rotation owner, and runtime secret reference are recorded.
-- [ ] `Application__AllowSimulationAdapters=false` is verified.
-- [ ] External effects remain disabled until the release gate is approved.
-- [ ] Worker registrations are separate and have only selected site grants.
-- [ ] OIDC, identity-binding, authorization, revocation, and stale-session evidence is attached.
-- [ ] Operations and independent review have approved activation.
-
-Documentation alone is not production proof. Attach observed results, timestamps, release identifiers, and reviewer sign-off without exposing secrets.
+Record only redacted evidence: tenant/object IDs, issuer/audience, local binding, role/scope, release, time, and result. Do not attach tokens, cookies, claims dumps, or secret material.

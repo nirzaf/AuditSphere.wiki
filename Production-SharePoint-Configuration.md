@@ -1,6 +1,6 @@
 # Production SharePoint and Microsoft Graph Configuration
 
-This page is for the SharePoint administrator, records/compliance owner, and deployment owner. The site names below are examples of the approved topology; replace them with the production sites that were actually reviewed. Do not paste access tokens, secrets, or private links into the Wiki.
+This page is for the SharePoint administrator, records/compliance owner, and deployment owner. Replace placeholders with reviewed production resources; never paste access tokens, secrets, or private links into the Wiki.
 
 ## 1. Approved repository topology
 
@@ -12,7 +12,7 @@ Use separate security and retention boundaries rather than one broad site for ev
 | Restricted | `<ProductionRestrictedSiteUrl>` | `ComplianceCases` | KYC and compliance material with tighter membership |
 | Records | `<ProductionRecordsSiteUrl>` | `ApprovedSnapshots`, `IssuedPackages`, `CompletedAuditFiles` | Approved snapshots, issued packages, and completed records |
 
-The site is a repository and security container. It is not the same thing as an Entra tenant, an application registration, an application installation, or an engagement. Keep those identifiers distinct.
+The site is a repository and security container. It is not the same thing as an Entra tenant, application registration, application installation, client, or engagement. Keep those identifiers distinct.
 
 ## 2. Provision the sites and libraries
 
@@ -28,7 +28,7 @@ The site is a repository and security container. It is not the same thing as an 
    - allowed operations and approved application identity;
    - approval, owner, and configuration version.
 
-4. Resolve provider operations from the stored binding. Never accept an arbitrary Graph URL, site ID, drive ID, or item ID from a browser request.
+4. Resolve provider operations from the stored binding. Never accept an arbitrary Graph URL, site ID, drive ID, or item ID from a browser request. The current `Microsoft365Setup.razor` page records these values as a local draft; it does not verify or create provider resources.
 5. Keep client and engagement access in approved groups at the client/service/engagement boundary, with inheritance where appropriate. Do not put all staff in broad site members, and do not give clients direct SharePoint membership by default when the AuditSphere portal is the intended access path.
 
 ## 3. Add controlled metadata
@@ -51,22 +51,7 @@ Read the [Microsoft Graph permissions reference](https://learn.microsoft.com/en-
 
 ## 5. Records and Purview acceptance
 
-Records handling is a separate capability from routine upload and synchronization.
-
-1. Publish or assign the approved Purview retention policy and label configuration to the exact production site/library boundary.
-2. Apply a label through the restricted records-worker or manual records-admin route approved for the environment.
-3. Verify the item in SharePoint Compliance details and by reading the Graph retention-label resource for the exact drive item. The readback should include the label name and protection state relevant to the approved policy.
-4. Record the item ID, label name, applied time, lock or record state, policy version, operator, and evidence timestamp without exposing tokens.
-
-Microsoft documents that some label operations, especially classifying content as a record, require elevated permissions. Keep that operation on the restricted records-admin path and validate the least-privileged permission set against the current tenant policy. Do not give those permissions to the routine document worker.
-
-References:
-
-- [Set a retention label on a drive item](https://learn.microsoft.com/en-us/graph/api/driveitem-setretentionlabel?view=graph-rest-1.0)
-- [Get a retention label from a drive item](https://learn.microsoft.com/en-us/graph/api/driveitem-getretentionlabel?view=graph-rest-1.0)
-- [itemRetentionLabel resource](https://learn.microsoft.com/en-us/graph/api/resources/itemretentionlabel?view=graph-rest-1.0)
-
-Policy publication or a successful HTTP response is not proof that a specific item is protected. Require positive external readback.
+Records handling is a separate capability from routine upload and synchronization. Follow [Production Purview Configuration](Production-Purview-Configuration) for labels and policy behavior. A working-site binding must not absorb restricted compliance or final-record repositories.
 
 ## 6. Provider capability matrix
 
