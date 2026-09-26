@@ -11,14 +11,14 @@ This guide is a deployment runbook. Read it with the [current system specificati
 The current code implements the local control plane:
 
 - protected, resumable setup drafts and hashed bootstrap proofs;
-- Microsoft-only OIDC validation when an `Identity` profile is configured;
+- Microsoft-only OIDC validation; Production startup requires a complete `Identity` profile;
 - exact tenant/object identity binding and local role/scope grants;
 - selected SharePoint binding records and immutable folder-template records;
 - accepted-client workspace intent and truthful waiting/blocked states;
 - records archive manifests, exact uploaded signed-document evidence, and append-only observations;
 - durable outbox/worker fencing, release-safety validation, and health probes.
 
-The current web composition intentionally refuses startup with `ExternalEffects:Enabled=true` until an approved live provider composition is supplied. The local Development/Test harness is not production acceptance. Live SharePoint effects, recovery, and independent review remain separate gates. Purview and eSignature provider integrations are outside the approved product scope.
+The Production Web host refuses startup without complete OIDC settings (`Identity:TenantId`, `Identity:ClientId`, and `Identity:ClientSecret`); Development/Test may use their explicitly configured local profiles. The current web composition intentionally refuses startup with `ExternalEffects:Enabled=true` until an approved live provider composition is supplied. The local Development/Test harness is not production acceptance. Live SharePoint effects, recovery, and independent review remain separate gates. Purview and eSignature provider integrations are outside the approved product scope.
 
 ## Deployment order
 
