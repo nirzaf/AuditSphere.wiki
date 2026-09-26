@@ -34,12 +34,14 @@ The setup route is `/setup/microsoft365` (also available at `/app/administration
 
 1. Deployment owner creates a random proof out of band and configures only its hash at `Setup:BootstrapProofHash`.
 2. Configure `Setup:FirmId`, `Setup:InstallationId`, `Setup:InitialAdministratorTenantId`, and `Setup:InitialAdministratorObjectId` from the approved deployment record.
-3. The nominated owner signs in through Microsoft OIDC and enters the proof.
+3. The nominated owner signs in through Microsoft OIDC and enters the proof. Before the local user exists, only the exact configured tenant/object identity can complete this setup-only sign-in; protected application views still require a mapped user and current session epoch.
 4. `Microsoft365OnboardingService.ClaimAsync` verifies the hash, expiry, installation, and single-use state. It binds the setup session to the authenticated tenant/object identity.
 5. `CompleteInitialAdministratorBootstrapAsync` creates the local initial administrator binding only. It does not grant Entra, Graph, SharePoint, or Exchange administration.
-6. The administrator saves a resumable non-secret draft and proceeds with separately approved integration checks.
+6. After the local binding, the setup page starts a fresh Microsoft sign-in to bind the new session epoch. The administrator then saves a resumable non-secret draft and proceeds with separately approved integration checks.
 
 The setup page intentionally says that it does not authenticate to Microsoft, grant permissions, or create SharePoint content. Expired/replayed proofs and wrong identities must remain denied. Never use a default proof or first-visitor ownership.
+
+Setup-only sign-in and the post-binding redirect are implemented in [`InitialAdministratorSignIn.cs`](https://github.com/nirzaf/AuditSphere/blob/e12a1e36fcd1585bc817b4545a346558b6255b94/src/AuditSphereOps.Web/Authentication/InitialAdministratorSignIn.cs), [`Program.cs`](https://github.com/nirzaf/AuditSphere/blob/e12a1e36fcd1585bc817b4545a346558b6255b94/src/AuditSphereOps.Web/Program.cs), and [`Microsoft365Setup.razor`](https://github.com/nirzaf/AuditSphere/blob/e12a1e36fcd1585bc817b4545a346558b6255b94/src/AuditSphereOps.Web/Components/Pages/Microsoft365Setup.razor).
 
 ## Local role assignment
 
