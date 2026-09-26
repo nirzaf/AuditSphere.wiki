@@ -62,7 +62,7 @@ The current repository forbids tenant-wide Graph scopes. Do not add `User.Read.A
 ## Required identity tests
 
 - correct tenant and mapped object ID can sign in;
-- wrong tenant, invalid callback, unmapped, disabled, revoked, or stale-session identities fail closed;
+- wrong tenant, invalid callback, unmapped, disabled, revoked, or stale-session identities fail closed on protected application paths; the exact initial administrator can use setup-only sign-in before local mapping, with no application actor;
 - the initial proof cannot be replayed or claimed concurrently;
 - removing a grant denies the next protected request and queued work rechecks authority;
 - a last firm-wide administrator cannot be removed without a verified replacement;
