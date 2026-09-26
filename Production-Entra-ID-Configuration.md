@@ -69,4 +69,6 @@ The current repository forbids tenant-wide Graph scopes. Do not add `User.Read.A
 - a last firm-wide administrator cannot be removed without a verified replacement;
 - client A and engagement A cannot discover or download sibling data.
 
+For a browser session already signed in to another account, open `/auth/sign-in?selectAccount=true` to request Microsoft’s account picker. This only changes the sign-in prompt; the selected identity still needs its exact local binding and active grants. The [Web sign-in route](https://github.com/nirzaf/AuditSphere/blob/c573a7641309138d003f30229cfdbc2dc8bc9582/src/AuditSphereOps.Web/Program.cs) implements this option.
+
 Record only redacted evidence: tenant/object IDs, issuer/audience, local binding, role/scope, release, time, and result. Do not attach tokens, cookies, claims dumps, or secret material.
