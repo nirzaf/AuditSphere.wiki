@@ -39,9 +39,10 @@ The setup route is `/setup/microsoft365` (also available at `/app/administration
 5. `CompleteInitialAdministratorBootstrapAsync` creates the local initial administrator binding only. It does not grant Entra, Graph, SharePoint, or Exchange administration.
 6. After the local binding, the setup page starts a fresh Microsoft sign-in to bind the new session epoch. The administrator then saves a resumable non-secret draft and proceeds with separately approved integration checks.
 
-The setup page intentionally says that it does not authenticate to Microsoft, grant permissions, or create SharePoint content. Expired/replayed proofs and wrong identities must remain denied. Never use a default proof or first-visitor ownership.
+The setup page intentionally says that it does not authenticate to Microsoft, grant permissions, or create SharePoint content. An expired setup session can be resumed with the proof only by the already-bound identity while its current local session and firm-wide Administrator grant remain valid; the server issues a new short-lived capability. A different identity, stale session, or revoked grant remains denied. Never use a default proof or first-visitor ownership.
 
 Setup-only sign-in and the post-binding redirect are implemented in [`InitialAdministratorSignIn.cs`](https://github.com/nirzaf/AuditSphere/blob/e12a1e36fcd1585bc817b4545a346558b6255b94/src/AuditSphereOps.Web/Authentication/InitialAdministratorSignIn.cs), [`Program.cs`](https://github.com/nirzaf/AuditSphere/blob/e12a1e36fcd1585bc817b4545a346558b6255b94/src/AuditSphereOps.Web/Program.cs), and [`Microsoft365Setup.razor`](https://github.com/nirzaf/AuditSphere/blob/e12a1e36fcd1585bc817b4545a346558b6255b94/src/AuditSphereOps.Web/Components/Pages/Microsoft365Setup.razor).
+The renewal guard is implemented in [`Microsoft365OnboardingService.cs`](https://github.com/nirzaf/AuditSphere/blob/97a9afeb7ecdd566743e343fb3530732984c44bf/src/AuditSphereOps.Application/Microsoft365/Microsoft365OnboardingService.cs).
 
 ## Local role assignment
 
@@ -63,7 +64,7 @@ The current repository forbids tenant-wide Graph scopes. Do not add `User.Read.A
 
 - correct tenant and mapped object ID can sign in;
 - wrong tenant, invalid callback, unmapped, disabled, revoked, or stale-session identities fail closed on protected application paths; the exact initial administrator can use setup-only sign-in before local mapping, with no application actor;
-- the initial proof cannot be replayed or claimed concurrently;
+- the initial proof cannot create a second administrator or be claimed concurrently, and renewal after session expiry requires the bound administrator's current session and grant;
 - removing a grant denies the next protected request and queued work rechecks authority;
 - a last firm-wide administrator cannot be removed without a verified replacement;
 - client A and engagement A cannot discover or download sibling data.

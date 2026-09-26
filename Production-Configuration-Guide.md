@@ -35,10 +35,10 @@ The current web composition intentionally refuses startup with `ExternalEffects:
 
 The protected routes are implemented in [`Microsoft365Setup.razor`](https://github.com/nirzaf/AuditSphere/blob/13f31321d9abc270703a3d6ac74a2ffe30b2efc3/src/AuditSphereOps.Web/Components/Pages/Microsoft365Setup.razor), [`Microsoft365OnboardingService.cs`](https://github.com/nirzaf/AuditSphere/blob/13f31321d9abc270703a3d6ac74a2ffe30b2efc3/src/AuditSphereOps.Application/Microsoft365/Microsoft365OnboardingService.cs), and [`Microsoft365ConfigurationService.cs`](https://github.com/nirzaf/AuditSphere/blob/13f31321d9abc270703a3d6ac74a2ffe30b2efc3/src/AuditSphereOps.Application/Microsoft365/Microsoft365ConfigurationService.cs).
 
-1. The installation owner creates a short-lived out-of-band bootstrap proof and stores only its hash in `Setup:BootstrapProofHash`.
+1. The installation owner creates a strong out-of-band bootstrap proof and stores only its hash in `Setup:BootstrapProofHash`.
 2. The owner gives the proof to the nominated administrator through an approved secure channel. Do not place it in the Wiki, an issue, a URL, or browser storage.
 3. The administrator signs in with the configured Microsoft identity and opens `/setup/microsoft365`.
-4. The administrator submits the proof. The server binds the one-time session to the deployment and exact configured `(tid, oid)` identity; replay, expiry, and concurrent claims fail closed.
+4. The administrator submits the proof. The server binds the initial session to the deployment and exact configured `(tid, oid)` identity; another identity or concurrent claim fails closed. After binding, only that identity with a current local session and firm-wide Administrator grant can use the proof to renew an expired setup session.
 5. The administrator completes the local draft: tenant metadata, selected SharePoint binding metadata, access profile, optional mail/records state, and versioned local folder templates.
 6. The wizard saves non-secret state with an optimistic revision. It does not perform Graph calls, create folders, or establish external provider acceptance.
 7. A separate authorized administrator applies local role grants through `RoleAdministrationService`; the initial bootstrap does not grant Microsoft tenant administration.
