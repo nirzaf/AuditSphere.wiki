@@ -4,7 +4,7 @@ Configuration is deployment-owned. Inject values through the approved secret/con
 
 ## Web host (`AuditSphereOps.Web`)
 
-The source defaults are in [`appsettings.json`](https://github.com/nirzaf/AuditSphere/blob/codex/m365-simple-onboarding/src/AuditSphereOps.Web/appsettings.json). Production must override local defaults explicitly.
+The source defaults are in [`appsettings.json`](https://github.com/nirzaf/AuditSphere/blob/13f31321d9abc270703a3d6ac74a2ffe30b2efc3/src/AuditSphereOps.Web/appsettings.json). Production must override local defaults explicitly.
 
 | Key | Development | Production requirement |
 | --- | --- | --- |
@@ -16,7 +16,7 @@ The source defaults are in [`appsettings.json`](https://github.com/nirzaf/AuditS
 | `Application__AllowSimulationAdapters` | `true` only for supported local development | `false`; production startup validation rejects simulation adapters |
 | `Identity__TenantId` | Usually unset when DevelopmentIdentity is used | Approved workforce tenant GUID |
 | `Identity__ClientId` | Usually unset when DevelopmentIdentity is used | Production web OIDC client ID |
-| `Identity__ClientSecret` | Never use a production value locally | Runtime-injected secret/certificate reference as supported by deployment |
+| `Identity__ClientSecret` | Never use a production value locally | Runtime-injected client secret from an approved secret store; the current web code consumes a secret value |
 | `Identity__CallbackPath` | `/signin-oidc` | Exact path registered in Entra; default `/signin-oidc` |
 | `ExternalEffects__Enabled` | `false` | Keep `false` until the approved live provider composition exists; current web code refuses startup with it enabled |
 | `ExternalEffects__DeploymentEpoch` | Unset or local | Positive deployment/recovery epoch when an approved live composition supports it |
@@ -48,17 +48,17 @@ ReleaseSafety__RequireProtectionAttestation=false
 ReleaseSafety__RequireExternalCheckpointBeforeDelivery=true
 ```
 
-These are independent gates. `LiveAuditRelease=true` requires external effects and therefore fails validation while the current live provider composition is unavailable. Signature lineage, Purview protection attestation, and external checkpoints must not be enabled by changing a flag without their approved evidence.
+These are independent gates. `LiveAuditRelease=true` requires external effects and therefore fails validation while the current live provider composition is unavailable. Signed-document lineage and external checkpoints must not be enabled by changing a flag without their approved evidence. Purview and eSignature provider integrations are outside product scope.
 
 ## Records settings
 
-There is currently no `Records:*` appsettings section consumed by the web or worker startup code. Records profiles and actions are persisted in PostgreSQL and exposed through [`RecordsArchive.razor`](https://github.com/nirzaf/AuditSphere/blob/codex/m365-simple-onboarding/src/AuditSphereOps.Web/Components/Pages/RecordsArchive.razor), [`RecordsArchiveService.cs`](https://github.com/nirzaf/AuditSphere/blob/codex/m365-simple-onboarding/src/AuditSphereOps.Application/Records/RecordsArchiveService.cs), and the existing provider/evidence boundaries.
+There is currently no `Records:*` appsettings section consumed by the web or worker startup code. Records profiles and actions are persisted in PostgreSQL and exposed through [`RecordsArchive.razor`](https://github.com/nirzaf/AuditSphere/blob/13f31321d9abc270703a3d6ac74a2ffe30b2efc3/src/AuditSphereOps.Web/Components/Pages/RecordsArchive.razor), [`RecordsArchiveService.cs`](https://github.com/nirzaf/AuditSphere/blob/13f31321d9abc270703a3d6ac74a2ffe30b2efc3/src/AuditSphereOps.Application/Records/RecordsArchiveService.cs), and the existing provider/evidence boundaries.
 
-Do not invent `Records__ProfileId`, retention duration, label ID, or legal-hold settings and assume they work. Bind an owner-approved profile through the supported application flow and record external Purview observations separately. A saved profile is `BOUND`, not `PROTECTION_VERIFIED`.
+Do not invent `Records__ProfileId`, retention duration, label ID, or legal-hold settings and assume they work. Preserve exact uploaded evidence, SHA-256 identities, human decisions, and release/archive manifests. A saved local profile is not external provider acceptance.
 
 ## Worker (`AuditSphereOps.Worker`)
 
-The source defaults are in [`src/AuditSphereOps.Worker/appsettings.json`](https://github.com/nirzaf/AuditSphere/blob/codex/m365-simple-onboarding/src/AuditSphereOps.Worker/appsettings.json).
+The source defaults are in [`src/AuditSphereOps.Worker/appsettings.json`](https://github.com/nirzaf/AuditSphere/blob/13f31321d9abc270703a3d6ac74a2ffe30b2efc3/src/AuditSphereOps.Worker/appsettings.json).
 
 ```text
 ConnectionStrings__AuditSphere=<runtime-injected-worker-connection>

@@ -4,7 +4,7 @@ Use this checklist in order. Mark an item complete only with observed evidence f
 
 ## 1. Source and deployment
 
-- [ ] Reviewed the current `AGENTS.md`, `docs/SPECIFICATION.md`, execution ledger, and release diff.
+- [ ] Reviewed the current `AGENTS.md`, `docs/auditsphere-requirements-system-specification-current.md`, execution ledger, and release diff.
 - [ ] Confirmed the exact commit SHA, build artifact, environment, hostname, and deployment epoch.
 - [ ] Confirmed no credentials, tokens, bootstrap proof, connection strings, or tenant secrets are in Git, Wiki, logs, or support exports.
 - [ ] Confirmed the production secret/configuration references are injected outside the repository.
@@ -57,12 +57,12 @@ Use this checklist in order. Mark an item complete only with observed evidence f
 - [ ] Retry after timeout reconciles the same remote item and never creates a renamed duplicate.
 - [ ] Direct SharePoint access is disabled or independently ACL-tested before exposing links.
 
-## 6. Purview and records
+## 6. Records and signed-document evidence
 
-- [ ] Approved retention label/policy/profile and compliance owner are recorded.
-- [ ] The exact synthetic item shows expected label and protection/record state on external readback.
-- [ ] Delete, rename, disposition, and legal-hold behavior is tested as required.
-- [ ] AuditSphere `BOUND`/requested state is not reported as Purview protection verification.
+- [ ] The records owner and approved archive/release custody policy are recorded.
+- [ ] Exact uploaded signed-document bytes, SHA-256 identities, human decisions, and release/archive manifests are preserved.
+- [ ] The exact approved archive item is read back from the selected records repository; local state alone is not external custody proof.
+- [ ] Delete, rename, disposition, and legal-hold behavior is tested where required by the approved repository policy.
 - [ ] Records-worker/admin authority is separate from routine document access.
 
 ## 7. Outbox and worker
@@ -77,9 +77,9 @@ Use this checklist in order. Mark an item complete only with observed evidence f
 ## 8. Backup, recovery, and gates
 
 - [ ] Database backup is encrypted, tested, and custodially separate from the application host.
-- [ ] SharePoint/Purview/checkpoint recovery owners and RPO/RTO targets are approved and measured.
+- [ ] SharePoint and checkpoint recovery owners and RPO/RTO targets are approved and measured.
 - [ ] Restored database cannot reactivate external effects using stale flags or epoch values.
-- [ ] Signing methodology, records protection, external checkpoint, release, and independent-review gates remain separate.
+- [ ] Signed-document evidence, records custody, external checkpoint, release, and independent-review gates remain separate.
 - [ ] Production activation has named owner, approval reference, exact release SHA, evidence references, and rollback/recovery plan.
 
 ## 9. Final decision

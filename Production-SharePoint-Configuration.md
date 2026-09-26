@@ -49,9 +49,9 @@ The provider adapter must preserve the exact bytes received. Capture a SHA-256 d
 
 Read the [Microsoft Graph permissions reference](https://learn.microsoft.com/en-us/graph/permissions-reference) before approving a permission change.
 
-## 5. Records and Purview acceptance
+## 5. Records boundary
 
-Records handling is a separate capability from routine upload and synchronization. Follow [Production Purview Configuration](Production-Purview-Configuration) for labels and policy behavior. A working-site binding must not absorb restricted compliance or final-record repositories.
+Records handling is separate from routine upload and synchronization. A working-site binding must not absorb restricted compliance or final-record repositories. Preserve exact approved bytes, SHA-256 identities, human decisions, and archive manifests without claiming Purview provider enforcement.
 
 ## 6. Provider capability matrix
 
@@ -64,7 +64,7 @@ Test the exact production identity and bindings before activation:
 | Exact content | Downloaded bytes match the recorded SHA-256 | Wrong digest or wrong version fails closed |
 | Versions | Approved version can be retrieved by stable version ID | Guessing an item or version ID is rejected |
 | Reconciliation | Delta/reconciliation finds the same artifact after uncertainty | Repeated reconciliation does not duplicate work |
-| Retention | Label and protection state read back from SharePoint/Purview | Policy submission without item readback is not accepted |
+| Archive custody | Exact approved bytes and SHA-256 identity read back from the selected records repository | A local manifest without repository readback is not external custody evidence |
 | Throttling | Retry/backoff and uncertain-result handling are observed | Permanent deny and exhausted retry are visible and safe |
 
 Keep the current adapter fail-closed until approved live credentials and evidence exist. A local simulation or a mocked provider result must not be recorded as production success.
@@ -83,7 +83,7 @@ Retain results for the real selected grants:
 
 ## 8. Runtime and recovery controls
 
-Keep production effects disabled until the provider, identity, Purview, and operations gates are approved:
+Keep production effects disabled until the provider, identity, and operations gates are approved:
 
 ```text
 ExternalEffects__Enabled=false
@@ -101,8 +101,8 @@ Use the deployment epoch/fence and recovery quarantine. A restored database's ac
 - [ ] Versioning, sharing, groups, and external-access settings were reviewed.
 - [ ] Controlled metadata and SHA-256 readback were verified.
 - [ ] Positive and negative client, engagement, tenant, and revocation tests passed.
-- [ ] Purview policy/label assignment and item-level protection readback are attached.
+- [ ] Exact approved archive bytes, SHA-256 identity, and selected records-repository readback are attached.
 - [ ] Timeout, retry, reconciliation, throttling, and restore-fence evidence is attached.
 - [ ] Production activation has a named owner, deployment epoch, release ID, and independent review.
 
-Documentation alone is not evidence. Attach observed Graph/SharePoint/Purview results and timestamps without including secrets or tokens.
+Documentation alone is not evidence. Attach observed Graph/SharePoint results and timestamps without including secrets or tokens.

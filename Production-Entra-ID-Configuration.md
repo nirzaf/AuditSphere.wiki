@@ -11,7 +11,7 @@ Use separate production registrations and credentials for separate purposes:
 | `audit-web-login` | Interactive OIDC sign-in | Identity only; no document-worker credential |
 | `audit-doc-worker` | Working-document provider operations | Selected approved SharePoint sites only |
 | `audit-records-worker` | Approved snapshots and final records | Separate records identity and grants |
-| Provisioning/records administrator | Exceptional grants and Purview administration | Controlled owner-operated path, not the public web process |
+| Provisioning/records administrator | Exceptional selected-resource grants and records administration | Controlled owner-operated path, not the public web process |
 
 The names are conventions. Separation of purpose and least privilege are the requirements.
 
@@ -26,7 +26,7 @@ The names are conventions. Separation of purpose and least privilege are the req
 
 The web host configures the tenant authority as `https://login.microsoftonline.com/<tenant-id>/v2.0`, uses authorization-code OIDC, clears default scopes, and requests only `openid`, `profile`, and `email`. It validates the token `tid` and GUID `oid` in `Program.cs`.
 
-Implementation: [`Program.cs`](https://github.com/nirzaf/AuditSphere/blob/codex/m365-simple-onboarding/src/AuditSphereOps.Web/Program.cs), [`TrustedActorResolver.cs`](https://github.com/nirzaf/AuditSphere/blob/codex/m365-simple-onboarding/src/AuditSphereOps.Web/Authentication/TrustedActorResolver.cs), and [`CurrentActorResolver.cs`](https://github.com/nirzaf/AuditSphere/blob/codex/m365-simple-onboarding/src/AuditSphereOps.Web/Authentication/CurrentActorResolver.cs).
+Implementation: [`Program.cs`](https://github.com/nirzaf/AuditSphere/blob/13f31321d9abc270703a3d6ac74a2ffe30b2efc3/src/AuditSphereOps.Web/Program.cs), [`TrustedActorResolver.cs`](https://github.com/nirzaf/AuditSphere/blob/13f31321d9abc270703a3d6ac74a2ffe30b2efc3/src/AuditSphereOps.Web/Authentication/TrustedActorResolver.cs), and [`CurrentActorResolver.cs`](https://github.com/nirzaf/AuditSphere/blob/13f31321d9abc270703a3d6ac74a2ffe30b2efc3/src/AuditSphereOps.Web/Authentication/CurrentActorResolver.cs).
 
 ## One-time owner onboarding
 
@@ -36,7 +36,7 @@ The setup route is `/setup/microsoft365` (also available at `/app/administration
 2. Configure `Setup:FirmId`, `Setup:InstallationId`, `Setup:InitialAdministratorTenantId`, and `Setup:InitialAdministratorObjectId` from the approved deployment record.
 3. The nominated owner signs in through Microsoft OIDC and enters the proof.
 4. `Microsoft365OnboardingService.ClaimAsync` verifies the hash, expiry, installation, and single-use state. It binds the setup session to the authenticated tenant/object identity.
-5. `CompleteInitialAdministratorBootstrapAsync` creates the local initial administrator binding only. It does not grant Entra, Graph, SharePoint, Exchange, or Purview administration.
+5. `CompleteInitialAdministratorBootstrapAsync` creates the local initial administrator binding only. It does not grant Entra, Graph, SharePoint, or Exchange administration.
 6. The administrator saves a resumable non-secret draft and proceeds with separately approved integration checks.
 
 The setup page intentionally says that it does not authenticate to Microsoft, grant permissions, or create SharePoint content. Expired/replayed proofs and wrong identities must remain denied. Never use a default proof or first-visitor ownership.
@@ -49,7 +49,7 @@ Supported local role codes currently include `Administrator`, `Partner`, `Manage
 
 Grant behavior includes maker/checker self-elevation prevention, session-epoch invalidation, historical revocation, and last-administrator protection. Invitations create a local `/auth/landing` destination and an outbox intent; they do not prove mail delivery.
 
-Implementation: [`RoleAdministrationService.cs`](https://github.com/nirzaf/AuditSphere/blob/codex/m365-simple-onboarding/src/AuditSphereOps.Application/Security/RoleAdministrationService.cs).
+Implementation: [`RoleAdministrationService.cs`](https://github.com/nirzaf/AuditSphere/blob/13f31321d9abc270703a3d6ac74a2ffe30b2efc3/src/AuditSphereOps.Application/Security/RoleAdministrationService.cs).
 
 ## Permissions and live consent
 
