@@ -25,7 +25,7 @@ The source defaults are in [`appsettings.json`](https://github.com/nirzaf/AuditS
 | `DataProtection__PreviousCertificates__0__Password` | Unset | Inject that prior certificate password privately; a partial entry refuses startup |
 | `ExternalEffects__Enabled` | `false` | Keep `false` until the approved live provider composition exists; current web code refuses startup with it enabled |
 | `ExternalEffects__DeploymentEpoch` | Unset or local | Positive deployment/recovery epoch when an approved live composition supports it |
-| `Telemetry__Otlp__Endpoint` | Unset is valid | Approved collector endpoint, if used; telemetry does not authorize provider effects |
+| `Telemetry__Otlp__Endpoint` | Unset is valid | Optional absolute HTTP(S) collector URL without embedded credentials, query or fragment; a malformed configured value refuses Web or Worker startup |
 
 Production Web startup rejects missing or invalid Data Protection settings or a current certificate without a currently usable private key. Use the same protected key directory and certificate profile on authorized Web instances of one installation; a different tenant or installation has a separate application namespace. The current implementation is in [`ProductionDataProtection.cs`](https://github.com/nirzaf/AuditSphere/blob/358ef694aee92aa8a9aa767b3eba75f2890bb083/src/AuditSphereOps.Web/Authentication/ProductionDataProtection.cs).
 
@@ -84,6 +84,8 @@ Mail__Provider=GRAPH|SMTP|RESEND
 ```
 
 The worker validates a non-empty firm ID, a positive deployment epoch, bounded lease settings, and an approved environment/composition. Current code permits live effects only in an isolated `Acceptance` mail composition; ordinary production worker startup is intentionally refused until an approved live composition is implemented.
+
+The optional `Telemetry__Otlp__Endpoint` is validated identically by Web and Worker; an unset value leaves export disabled. The Web metrics pipeline includes built-in ASP.NET HTTP request measurements. The endpoint URL is not a place for credentials. See [`TelemetryEndpoint.cs`](https://github.com/nirzaf/AuditSphere/blob/831be33dd28eaa27e2b41725a93ae1c319716deb/src/AuditSphereOps.Application/Diagnostics/TelemetryEndpoint.cs). A configured exporter alone is not an accepted dashboard, alert, or privacy review.
 
 ### Mail provider settings
 
