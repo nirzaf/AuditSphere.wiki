@@ -18,11 +18,11 @@ The current code implements the local control plane:
 - records archive manifests, exact uploaded signed-document evidence, and append-only observations;
 - durable outbox/worker fencing, release-safety validation, and health probes.
 
-The Production Web host refuses startup without complete OIDC settings (`Identity:TenantId`, `Identity:ClientId`, and `Identity:ClientSecret`); Development/Test may use their explicitly configured local profiles. The current web composition intentionally refuses startup with `ExternalEffects:Enabled=true` until an approved live provider composition is supplied. The local Development/Test harness is not production acceptance. Live SharePoint effects, recovery, and independent review remain separate gates. Purview and eSignature provider integrations are outside the approved product scope.
+The Production Web host refuses startup without complete OIDC settings (`Identity:TenantId`, `Identity:ClientId`, and `Identity:ClientSecret`) or the persistent, certificate-protected Data Protection profile in [Production Environment Settings](Production-Environment-Settings). Development/Test may use their explicitly configured local profiles. The current web composition intentionally refuses startup with `ExternalEffects:Enabled=true` until an approved live provider composition is supplied. The local Development/Test harness is not production acceptance. Live SharePoint effects, recovery, and independent review remain separate gates. Purview and eSignature provider integrations are outside the approved product scope.
 
 ## Deployment order
 
-1. Prepare PostgreSQL, the deployment-owned firm/installation identifiers, HTTPS hostname, secret references, and the worker deployment epoch.
+1. Prepare PostgreSQL, the deployment-owned firm/installation identifiers, HTTPS hostname, private Data Protection key directory and certificate, secret references, and the worker deployment epoch.
 2. Register the Microsoft Entra web application and configure exact OIDC settings. See [Production Entra ID Configuration](Production-Entra-ID-Configuration).
 3. Keep the web and worker processes separated. Give document/records workers only approved selected-resource permissions. See [Production SharePoint Configuration](Production-SharePoint-Configuration).
 4. Start with `ExternalEffects__Enabled=false`; run database migrations and local health checks.

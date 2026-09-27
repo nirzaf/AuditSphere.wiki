@@ -10,7 +10,7 @@ The source defaults are in [`appsettings.json`](https://github.com/nirzaf/AuditS
 | --- | --- | --- |
 | `ConnectionStrings__AuditSphere` | Loopback PostgreSQL, usually port `5433` | TLS/credential-managed PostgreSQL connection; never a committed password |
 | `Application__FirmId` | Optional when `Setup__FirmId` is used | Stable deployment firm GUID |
-| `Application__InstallationId` | Optional local installation ID | Stable installation identifier |
+| `Application__InstallationId` | Optional local installation ID | Stable installation GUID; required by the production Data Protection key namespace |
 | `Application__PublicBaseUrl` | Local base URL or unset | Exact public HTTPS origin used for links and mail |
 | `Application__TimeZone` | `UTC` | Approved display/business timezone; keep persisted timestamps UTC |
 | `Application__AllowSimulationAdapters` | `true` only for supported local development | `false`; production startup validation rejects simulation adapters |
@@ -18,9 +18,14 @@ The source defaults are in [`appsettings.json`](https://github.com/nirzaf/AuditS
 | `Identity__ClientId` | Usually unset when DevelopmentIdentity is used | Production web OIDC client ID |
 | `Identity__ClientSecret` | Never use a production value locally | Runtime-injected client secret from an approved secret store; the current web code consumes a secret value |
 | `Identity__CallbackPath` | `/signin-oidc` | Exact path registered in Entra; default `/signin-oidc` |
+| `DataProtection__KeyDirectory` | Framework-managed local keys | Existing absolute directory for the persistent web key ring; grant only the authorized web instances access |
+| `DataProtection__CertificatePath` | Unset | Absolute path to the approved PKCS#12 certificate mount used to encrypt the key ring |
+| `DataProtection__CertificatePassword` | Unset | Inject privately from the approved secret store; never commit or log the value |
 | `ExternalEffects__Enabled` | `false` | Keep `false` until the approved live provider composition exists; current web code refuses startup with it enabled |
 | `ExternalEffects__DeploymentEpoch` | Unset or local | Positive deployment/recovery epoch when an approved live composition supports it |
 | `Telemetry__Otlp__Endpoint` | Unset is valid | Approved collector endpoint, if used; telemetry does not authorize provider effects |
+
+Production Web startup rejects missing or invalid Data Protection settings or a certificate without a currently usable private key. Use the same protected key directory and certificate on authorized Web instances of one installation; a different tenant or installation has a separate application namespace. Verify key-ring backup, access, rotation, and restore in the deployment environment before claiming production readiness. The current implementation is in [`ProductionDataProtection.cs`](https://github.com/nirzaf/AuditSphere/blob/c2e8f327b69e158024149882339fc8d4c9abf99e/src/AuditSphereOps.Web/Authentication/ProductionDataProtection.cs).
 
 ## Protected one-time setup
 
