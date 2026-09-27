@@ -21,11 +21,19 @@ The source defaults are in [`appsettings.json`](https://github.com/nirzaf/AuditS
 | `DataProtection__KeyDirectory` | Framework-managed local keys | Existing absolute directory for the persistent web key ring; grant only the authorized web instances access |
 | `DataProtection__CertificatePath` | Unset | Absolute path to the approved PKCS#12 certificate mount used to encrypt the key ring |
 | `DataProtection__CertificatePassword` | Unset | Inject privately from the approved secret store; never commit or log the value |
+| `DataProtection__PreviousCertificates__0__Path` | Unset | During rotation, mount the prior PKCS#12 certificate at an absolute path; add numbered entries for every still-required prior certificate |
+| `DataProtection__PreviousCertificates__0__Password` | Unset | Inject that prior certificate password privately; a partial entry refuses startup |
 | `ExternalEffects__Enabled` | `false` | Keep `false` until the approved live provider composition exists; current web code refuses startup with it enabled |
 | `ExternalEffects__DeploymentEpoch` | Unset or local | Positive deployment/recovery epoch when an approved live composition supports it |
 | `Telemetry__Otlp__Endpoint` | Unset is valid | Approved collector endpoint, if used; telemetry does not authorize provider effects |
 
-Production Web startup rejects missing or invalid Data Protection settings or a certificate without a currently usable private key. Use the same protected key directory and certificate on authorized Web instances of one installation; a different tenant or installation has a separate application namespace. Verify key-ring backup, access, rotation, and restore in the deployment environment before claiming production readiness. The current implementation is in [`ProductionDataProtection.cs`](https://github.com/nirzaf/AuditSphere/blob/c2e8f327b69e158024149882339fc8d4c9abf99e/src/AuditSphereOps.Web/Authentication/ProductionDataProtection.cs).
+Production Web startup rejects missing or invalid Data Protection settings or a current certificate without a currently usable private key. Use the same protected key directory and certificate profile on authorized Web instances of one installation; a different tenant or installation has a separate application namespace. The current implementation is in [`ProductionDataProtection.cs`](https://github.com/nirzaf/AuditSphere/blob/358ef694aee92aa8a9aa767b3eba75f2890bb083/src/AuditSphereOps.Web/Authentication/ProductionDataProtection.cs).
+
+### Certificate rotation (administrator-only)
+
+1. In the approved private certificate mount and secret store, stage the replacement PKCS#12 and retain the existing certificate with its private key. Do not overwrite the old mount.
+2. Point `CertificatePath` and `CertificatePassword` to the replacement. Add each still-required old certificate as a numbered `PreviousCertificates` path/password pair. Apply the same profile to authorized Web instances and restart them. Expected: startup succeeds; if it refuses, restore the prior configuration while preserving the key ring and investigate privately.
+3. In the deployment rehearsal, verify existing protected sessions remain readable and new Data Protection keys are encrypted to the replacement. Keep prior keys and certificates under approved custody until the recovery and expiration policy permits retirement; early removal can make protected data unreadable. Backup, access, rotation, and restore remain unverified for production until recorded in deployment evidence.
 
 ## Protected one-time setup
 
