@@ -55,7 +55,7 @@ The web registration is for sign-in. Keep app-only document, records, and mail i
 
 Select a reviewed site, document library/drive, and root folder. Persist stable tenant/site/drive/root IDs and purpose, not an arbitrary browser URL. The ordinary worker must use the approved selected-resource binding; do not add tenant-wide Graph permissions to make a missing grant work.
 
-The current setup page records a binding draft only. Provider actions, direct staff ACLs, client workspace creation, uncertain-result reconciliation, and live negative tests require the approved provider composition and external acceptance.
+The setup page records a binding draft and offers an administrator-initiated, read-only test of the saved selected site, library and root when a separate runtime certificate is privately configured. A passing screen message does not record consent evidence or activate the workspace. Provider writes, direct staff ACLs, client workspace creation, uncertain-result reconciliation, and live negative tests require the approved provider composition and external acceptance.
 
 ### Records and signed-document evidence
 
