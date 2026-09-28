@@ -51,6 +51,8 @@ Use a production-only confidential web registration, exact HTTPS callback, appro
 
 The web registration is for sign-in. Keep app-only document, records, and mail identities separate. A Microsoft administrator or consent callback is not evidence of an AuditSphere business role.
 
+For the optional protected tenant-consent session and its current unverified return state, follow [Production Entra ID Configuration](Production-Entra-ID-Configuration#tenant-connection-consent-session). This is not a production-ready directory connection or blanket Graph grant.
+
 ### SharePoint/Graph
 
 Select a reviewed site, document library/drive, and root folder. Persist stable tenant/site/drive/root IDs and purpose, not an arbitrary browser URL. The ordinary worker must use the approved selected-resource binding; do not add tenant-wide Graph permissions to make a missing grant work.
