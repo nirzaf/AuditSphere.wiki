@@ -40,7 +40,7 @@ The protected routes are implemented in [`Microsoft365Setup.razor`](https://gith
 3. The administrator signs in with the configured Microsoft identity and opens `/setup/microsoft365`.
 4. The administrator submits the proof once. The server binds the initial session to the deployment and exact configured `(tid, oid)` identity; another identity or concurrent claim fails closed. After the fresh sign-in and local binding, the same current firm-wide Administrator opens `/app/administration/microsoft365` and selects **Continue setup with this account** to resume the draft without repeating the proof. A different identity or revoked grant is denied.
 5. The signed-in tenant ID fills an empty draft tenant field. The administrator supplies the approved working SharePoint site URL; resource IDs, optional capabilities and versioned folder templates are under **Advanced resource IDs, capabilities and folder templates**. These entries are local metadata until separately verified.
-6. The wizard saves non-secret state with an optimistic revision. It does not perform Graph calls, create folders, or establish external provider acceptance.
+6. Saving the wizard draft records non-secret state with an optimistic revision. The separate administrator **Test selected site connection** button performs a read-only Graph check when privately configured; neither action creates folders or establishes external provider acceptance.
 7. A separate authorized administrator applies local role grants through `RoleAdministrationService`; the initial bootstrap does not grant Microsoft tenant administration.
 
 ## Microsoft 365 integration
