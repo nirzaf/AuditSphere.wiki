@@ -6,6 +6,7 @@ This Wiki is the primary source for deployment-guidance documentation. Update th
 
 ## Pages
 
+- [Development Tenant and Local Verification](Development-Tenant-and-Local-Verification) — non-production Entra sign-in, scoped synthetic fixtures, and local capacity evidence
 - [Production Configuration Guide](Production-Configuration-Guide)
 - [Production Environment Settings](Production-Environment-Settings)
 - [Production Entra ID Configuration](Production-Entra-ID-Configuration)
