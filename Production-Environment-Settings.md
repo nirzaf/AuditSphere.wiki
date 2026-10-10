@@ -2,7 +2,27 @@
 
 Configuration is deployment-owned. Inject values through the approved secret/configuration store or process environment; do not commit production values. ASP.NET Core maps double underscores to nested keys, so `ExternalEffects__Enabled` means `ExternalEffects:Enabled`.
 
-## Web host (`AuditSphereOps.Web`)
+## Canonical host (AuditSphereOps.Api + Angular UI)
+
+The supported application host is `AuditSphereOps.Api`, which serves the same-origin Angular staff UI. `AuditSphereOps.Web` is retained as a rollback/reference host until the migration readiness gate passes and retirement is separately accepted; do not use it as a production canary. API source defaults are in [src/AuditSphereOps.Api/appsettings.json](https://github.com/nirzaf/AuditSphere/blob/master/src/AuditSphereOps.Api/appsettings.json). ASP.NET Core maps double underscores to nested keys.
+
+### Final report certificate signing
+
+The API can apply a firm-held PEM certificate signature to the final report and certified financial statements. Supply the certificate and private key to the API container as read-only file mounts, then set these deployment-owned values through the approved secret/configuration store:
+
+| Key | Default | Production handling |
+| --- | --- | --- |
+| `ReportSigning__Required` | `false` | Keep false for image-only signatures. Set true only after the firm certificate is installed and validated; missing or unusable signing credentials then block signing and bundle creation. |
+| `ReportSigning__CertificatePath` | Unset | Absolute path inside the API container to the PEM X.509 certificate file. |
+| `ReportSigning__PrivateKeyPath` | Unset | Absolute path inside the API container to the matching PEM private-key file. Restrict file access to the API service identity. |
+
+With signing disabled or no certificate configured, the UI labels the signature as image-only. Certificate signing currently covers the final report and certified statements; it does not add a trusted timestamp or long-term validation. The firm must confirm legal sufficiency before treating the signature as legally accepted. Never put the private key in the repository, database, browser, or logs. Existing image-only reports need a new report revision and signature to gain a certificate signature.
+
+## Legacy rollback/reference host (`AuditSphereOps.Web`)
+
+This host is retained only for rollback/reference while Angular migration acceptance remains open. It is not the production canary or the canonical UI host. Its settings below describe that legacy host only.
+
+
 
 The source defaults are in [`appsettings.json`](https://github.com/nirzaf/AuditSphere/blob/13f31321d9abc270703a3d6ac74a2ffe30b2efc3/src/AuditSphereOps.Web/appsettings.json). Production must override local defaults explicitly.
 
