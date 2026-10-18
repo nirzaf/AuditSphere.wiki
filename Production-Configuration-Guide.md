@@ -1,94 +1,28 @@
-# Production Configuration Guide
+# AuditSphere customer deployment configuration
 
-AuditSphereOps uses Microsoft Entra ID for staff identity, local database grants for application authorization, and selected-resource SharePoint Online/Graph access for approved document storage.
+AuditSphere uses the existing ASP.NET Core API with Angular staff/client interfaces, PostgreSQL, durable workers and separately authorized Microsoft capabilities. The legacy Blazor host has been retired. Deploy one fixed approved firm tenant per installation; another Microsoft tenant is not merely another client record.
 
-This Wiki is the primary source for deployment guidance. Update it when the implementation, approved topology, or operational procedure changes; do not rely on a copied Google Doc as the current runbook.
+## Read in this order
 
-This guide is a deployment runbook. Read it with the [current system specification](https://github.com/nirzaf/AuditSphere/blob/13f31321d9abc270703a3d6ac74a2ffe30b2efc3/docs/auditsphere-requirements-system-specification-current.md) and [execution ledger](https://github.com/nirzaf/AuditSphere/blob/13f31321d9abc270703a3d6ac74a2ffe30b2efc3/docs/execution/status.json).
+1. [Client tenant CLI setup](Production-Entra-ID-Configuration): inputs, distinct registrations, exact permissions, certificate/secret handling, initial administrator, consent, SharePoint, mail, DNS and recovery.
+2. [Configuration inventory](Production-Environment-Settings): every base Compose variable, additional runtime keys, mount ownership, alternative providers and the isolation override.
+3. [SharePoint setup and evidence](Production-SharePoint-Configuration): exact resource grants, dedicated client-site standing policy, staff Full Control and archive boundary.
+4. [Production readiness](Production-Readiness-Checklist): release, backup/restore, professional and live-provider acceptance.
 
-## Current implementation boundary
+## Hosting support must be resolved first
 
-The current code implements the local control plane:
+The [Hostinger source composition](https://github.com/nirzaf/AuditSphere/blob/master/infra/hostinger-acceptance/compose.yaml) is a fixed-host synthetic Acceptance environment. It requires reviewed customer URL, TLS/proxy, project/network/port, storage and credential adaptation before reuse. The API parent credential mount must be narrowed before privileged provisioner credentials are staged beneath it.
 
-- protected, resumable setup drafts and hashed bootstrap proofs;
-- Microsoft-only OIDC validation; Production startup requires a complete `Identity` profile;
-- exact tenant/object identity binding and local role/scope grants;
-- selected SharePoint binding records and immutable folder-template records;
-- accepted-client workspace intent and truthful waiting/blocked states;
-- records archive manifests, exact uploaded signed-document evidence, and append-only observations;
-- durable outbox/worker fencing, release-safety validation, and health probes.
+Current core workers support Production with external effects off. Live mail/PBC/client-sites workers are composed only in Acceptance. Azure production templates contain core groups; Azure Acceptance lists external groups but lacks their complete live enablement/credential wiring. These are engineering/release prerequisites, not reasons to relax startup guards or run real customer data as Acceptance.
 
-The Production Web host refuses startup without complete OIDC settings (`Identity:TenantId`, `Identity:ClientId`, and `Identity:ClientSecret`) or the persistent, certificate-protected Data Protection profile in [Production Environment Settings](Production-Environment-Settings). Development/Test may use their explicitly configured local profiles. The current web composition intentionally refuses startup with `ExternalEffects:Enabled=true` until an approved live provider composition is supplied. The local Development/Test harness is not production acceptance. Live SharePoint effects, recovery, and independent review remain separate gates. Purview and eSignature provider integrations are outside the approved product scope.
+## Operator boundaries
 
-## Deployment order
+The human customer administrator completes authentication, MFA, consent and approval. CLI commands labeled WRITE are reviewed changes to exact named resources. Routine Graph apps each have one application role and a separate certificate; the isolated client-sites exception is explicitly distinguished. Application roles are local AuditSphere grants, not Microsoft directory administrator roles.
 
-1. Prepare PostgreSQL, the deployment-owned firm/installation identifiers, HTTPS hostname, private Data Protection key directory and certificate, secret references, and the worker deployment epoch.
-2. Register the Microsoft Entra web application and configure exact OIDC settings. See [Production Entra ID Configuration](Production-Entra-ID-Configuration).
-3. Keep the web and worker processes separated. Give document/records workers only approved selected-resource permissions. See [Production SharePoint Configuration](Production-SharePoint-Configuration).
-4. Start with `ExternalEffects__Enabled=false`; run database migrations and local health checks.
-5. Use `/setup/microsoft365` for the one-time owner bootstrap. This route records a local draft; it does not grant Entra, Graph, or SharePoint permissions.
-6. The authorized Microsoft administrator performs consent and selected-resource grants outside the application. Record the exact tenant, app, site/library/root, role, owner, and date in the deployment evidence store.
-7. Run positive and negative provider tests with the exact runtime identity and resource bindings. Do not convert a successful consent screen or local simulation into a production pass.
-8. Run the [Production Readiness Checklist](Production-Readiness-Checklist), obtain independent approvals, and only then activate the approved provider composition.
+The consent callback/nonce-bound identity leg, capability freshness, exact site grants, saved resource/template revision, activation, mail transport acceptance and delivered-message evidence are independent results. Do not write VERIFIED into database rows or infer delivery from HTTP 202.
 
-## One-time tenant administrator onboarding
+Use approved secret stores/private mounts. Never publish credentials, token responses, keys, bootstrap proofs, expanded Compose models or customer document contents in this Wiki or diagnostic artifacts. Preserve uncertain operations and reconcile original identities before retrying.
 
-The protected routes are implemented in [`Microsoft365Setup.razor`](https://github.com/nirzaf/AuditSphere/blob/dd5425d/src/AuditSphereOps.Web/Components/Pages/Microsoft365Setup.razor), [`Microsoft365OnboardingService.cs`](https://github.com/nirzaf/AuditSphere/blob/dd5425d/src/AuditSphereOps.Application/Microsoft365/Microsoft365OnboardingService.cs), and [`Microsoft365ConfigurationService.cs`](https://github.com/nirzaf/AuditSphere/blob/13f31321d9abc270703a3d6ac74a2ffe30b2efc3/src/AuditSphereOps.Application/Microsoft365/Microsoft365ConfigurationService.cs).
+Microsoft recommends Exchange Application RBAC. The current API verifier's Mail.Send requirement needs a reviewed integration update before a complete RBAC-only setup is supported. Existing approved Application Access Policy deployments need fresh positive/negative sender verification. Adding scoped RBAC does not restrict a separate unscoped Entra Mail.Send grant.
 
-1. The installation owner creates a strong out-of-band bootstrap proof and stores only its hash in `Setup:BootstrapProofHash`.
-2. The owner gives the proof to the nominated administrator through an approved secure channel. Do not place it in the Wiki, an issue, a URL, or browser storage.
-3. The administrator signs in with the configured Microsoft identity and opens `/setup/microsoft365`.
-4. The administrator submits the proof once. The server binds the initial session to the deployment and exact configured `(tid, oid)` identity; another identity or concurrent claim fails closed. After the fresh sign-in and local binding, the same current firm-wide Administrator opens `/app/administration/microsoft365` and selects **Continue setup with this account** to resume the draft without repeating the proof. A different identity or revoked grant is denied.
-5. The signed-in tenant ID fills an empty draft tenant field. The administrator supplies the approved working SharePoint site URL; resource IDs, optional capabilities and versioned folder templates are under **Advanced resource IDs, capabilities and folder templates**. These entries are local metadata until separately verified.
-6. Saving the wizard draft records non-secret state with an optimistic revision. The separate administrator **Test selected site connection** button performs a read-only Graph check when privately configured; neither action creates folders or establishes external provider acceptance.
-7. A separate authorized administrator applies local role grants through `RoleAdministrationService`; the initial bootstrap does not grant Microsoft tenant administration.
-
-## Microsoft 365 integration
-
-### Entra/OIDC
-
-Use a production-only confidential web registration, exact HTTPS callback, approved tenant authority, and a secret/certificate reference from the deployment secret store. The web process validates the configured tenant, issuer, audience, state/nonce/code flow, and immutable `tid` + `oid` claims. It does not use email or display name as an identity key.
-
-The web registration is for sign-in. Keep app-only document, records, and mail identities separate. A Microsoft administrator or consent callback is not evidence of an AuditSphere business role.
-
-For the separate tenant-consent registration, two exact callbacks, nonce-bound administrator sign-in and per-capability checks, follow [Production Entra ID Configuration](Production-Entra-ID-Configuration#tenant-connection-consent-session). A verified Development consent session is not production acceptance or a blanket Graph grant.
-
-### SharePoint/Graph
-
-Select a reviewed site, document library/drive, and root folder. Persist stable tenant/site/drive/root IDs and purpose, not an arbitrary browser URL. The ordinary worker must use the approved selected-resource binding; do not add tenant-wide Graph permissions to make a missing grant work.
-
-The setup page records a binding draft and offers an administrator-initiated, read-only test of the saved selected site, library and root when a separate runtime certificate is privately configured. A passing screen message does not record consent evidence or activate the workspace. Provider writes, direct staff ACLs, client workspace creation, uncertain-result reconciliation, and live negative tests require the approved provider composition and external acceptance.
-
-### Records and signed-document evidence
-
-Preserve the exact uploaded signed document, SHA-256 identity, human decision, and release/archive manifest. A local archive state or label reference is not proof that an external retention or signing provider accepted an action. The product does not require Purview or eSignature provider setup.
-
-## Security and authorization model
-
-Authentication and authorization are separate:
-
-- Entra authentication establishes the tenant/object identity.
-- `RoleAdministrationService` creates or revokes local application grants; it never creates Entra directory roles.
-- Every command/query checks the actor's firm, client, and engagement scope before resolving business data or requesting provider bytes.
-- Supported role codes currently include `Administrator`, `Partner`, `Manager`, `Staff`, `RelationshipManager`, `FinanceManager`, `FinanceReviewer`, and `ClientUser`.
-- Grants use an explicit `FIRM_WIDE`, `CLIENT`, or `ENGAGEMENT` scope with matching identifiers. An empty scope never means firm-wide.
-- Grant changes increment session state, retain evidence, prevent self-elevation, and protect the last firm administrator.
-- A client/engagement grant does not grant sibling clients, sibling engagements, shared permanent records, or direct SharePoint rights automatically.
-
-The implementation is in [`RoleAdministrationService.cs`](https://github.com/nirzaf/AuditSphere/blob/13f31321d9abc270703a3d6ac74a2ffe30b2efc3/src/AuditSphereOps.Application/Security/RoleAdministrationService.cs), [`AuthorizationDecision.cs`](https://github.com/nirzaf/AuditSphere/blob/13f31321d9abc270703a3d6ac74a2ffe30b2efc3/src/AuditSphereOps.Application/Security/AuthorizationDecision.cs), and [`TrustedActorResolver.cs`](https://github.com/nirzaf/AuditSphere/blob/13f31321d9abc270703a3d6ac74a2ffe30b2efc3/src/AuditSphereOps.Web/Authentication/TrustedActorResolver.cs).
-
-## External-effects rule
-
-`ExternalEffects:Enabled` is a deployment fence, not a UI switch. In the current web host, setting it to `true` validates a positive deployment epoch and OIDC configuration and then intentionally refuses startup because the approved live provider composition is not registered. Do not remove that guard or enable it to test a simulation.
-
-The worker permits live effects only in the isolated `Acceptance` environment and only for the configured live-mail composition. Local simulation is restricted to explicit Test composition. Production must have `Application:AllowSimulationAdapters=false` in the web host and `AllowSimulationAdapters=false` in the worker, with no demo identity.
-
-## Completion evidence
-
-Keep three kinds of evidence separate:
-
-1. Local build/test/migration/restore evidence.
-2. Tenant-admin and provider observations for the exact revision and identity.
-3. Professional, records, signing, recovery, and independent-review approvals.
-
-Update the repository execution ledger only with observed facts. A Wiki update documents how to deploy; it does not clear an external gate.
+Authoritative source instructions are [AGENTS.md](https://github.com/nirzaf/AuditSphere/blob/master/AGENTS.md), [current architecture](https://github.com/nirzaf/AuditSphere/blob/master/docs/architecture/auditsphere-architecture-current-architecture.md), approved ADRs and [current execution evidence](https://github.com/nirzaf/AuditSphere/blob/master/docs/execution/status.json). This Wiki describes procedures; it supplies no customer permission or production/professional acceptance.

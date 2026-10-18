@@ -2,9 +2,11 @@
 
 Use this checklist in order. Mark an item complete only with observed evidence for the exact release, deployment epoch, identity, resource binding, and configuration revision. Local tests and screenshots of configuration are not live provider acceptance.
 
+Start Microsoft setup with the [CLI procedure](Production-Entra-ID-Configuration) and [configuration inventory](Production-Environment-Settings). Production live workers, Azure provider wiring and Exchange RBAC compatibility are current open engineering/release gates.
+
 ## 1. Source and deployment
 
-- [ ] Reviewed the current `AGENTS.md`, `docs/auditsphere-requirements-system-specification-current.md`, execution ledger, and release diff.
+- [ ] Reviewed the current `AGENTS.md`, `docs/requirements/auditsphere-accounting-module-requirements-current.md`, execution ledger, and release diff.
 - [ ] Confirmed the exact commit SHA, build artifact, environment, hostname, and deployment epoch.
 - [ ] Confirmed no credentials, tokens, bootstrap proof, connection strings, or tenant secrets are in Git, Wiki, logs, or support exports.
 - [ ] Confirmed the production secret/configuration references are injected outside the repository.
@@ -16,13 +18,7 @@ Use this checklist in order. Mark an item complete only with observed evidence f
 - [ ] PostgreSQL backup and restore owner are named.
 - [ ] Connection uses the approved production database and TLS/credential policy.
 - [ ] Review migration SQL before application; do not allow startup to silently apply destructive DDL.
-- [ ] Apply migrations with the controlled deployment command:
-
-  ```bash
-  dotnet ef database update \
-    --project src/AuditSphereOps.Infrastructure \
-    --startup-project src/AuditSphereOps.Web
-  ```
+- [ ] Apply the reviewed immutable migration-bundle job only after backup/restore rehearsal and owner authorization; use the private intended connection/configuration, never source Development defaults. See the repository infrastructure runbook for the actual deployment job.
 
 - [ ] Run `dotnet ef migrations has-pending-model-changes` against the intended source/configuration.
 - [ ] Verify schema version, migration history, database ownership, indexes, and backup coverage.
@@ -53,7 +49,7 @@ Use this checklist in order. Mark an item complete only with observed evidence f
 - [ ] Stable tenant/site/drive/root IDs are recorded; browser paths are not ownership keys.
 - [ ] Runtime app identity has only the approved selected-resource grants.
 - [ ] Positive upload/read/version/reconciliation tests pass with the exact runtime identity.
-- [ ] Negative site, client, engagement, guessed-ID, and wrong-tenant tests fail closed.
+- [ ] Application client/engagement/guessed-ID/wrong-tenant scope denials pass independently of the ADR-0006 approved whole-client-site staff Full Control rights; the unrelated runtime site is denied.
 - [ ] Retry after timeout reconciles the same remote item and never creates a renamed duplicate.
 - [ ] Direct SharePoint access is disabled or independently ACL-tested before exposing links.
 
@@ -68,10 +64,12 @@ Use this checklist in order. Mark an item complete only with observed evidence f
 ## 7. Outbox and worker
 
 - [ ] Worker uses the intended `Worker__FirmId`, positive `Worker__DeploymentEpoch`, group, lease, renewal, and retry settings.
-- [ ] Web process records durable intents but does not execute provider effects.
-- [ ] Worker composition is the approved environment; current code permits live effects only in the isolated Acceptance live-mail composition.
+- [ ] API records durable background intents; separately enabled and freshly verified API tenant-administration commands have their own provider boundary.
+- [ ] Worker composition is the approved environment; current code composes live mail/PBC/client-sites only in their isolated Acceptance groups; production live support requires a reviewed implementation/release.
 - [ ] `429`, `403`, credential failure, timeout, uncertain result, and recovery-fence behavior are observed and safe.
-- [ ] Mail provider is one approved Graph/SMTP/Resend path with secret references, sender authorization, and delivery semantics documented.
+- [ ] Mail provider is one approved Graph/SMTP/Resend path with secret references, sender authorization, and delivery semantics documented. Resolve RBAC/API-verifier compatibility; SMTP/Resend currently omit attachments.
+- [ ] No API/mail/PBC mount exposes the privileged client-sites key; inspect actual credential mounts.
+- [ ] Exact dedicated-site rollout, custodian, local policy administrator and membership reconciliation are verified.
 - [ ] Outbox backlog, failed operations, leases, retries, and reconciliation cases are monitored.
 
 ## 8. Backup, recovery, and gates

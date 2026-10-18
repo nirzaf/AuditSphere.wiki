@@ -1,108 +1,31 @@
-# Production SharePoint and Microsoft Graph Configuration
+# Customer SharePoint and Microsoft Graph setup
 
-This page is for the SharePoint administrator, records/compliance owner, and deployment owner. Replace placeholders with reviewed production resources; never paste access tokens, secrets, or private links into the Wiki.
+Follow the [client-tenant CLI procedure](Production-Entra-ID-Configuration) in order. Exact commands and configuration are maintained there and in the [environment reference](Production-Environment-Settings).
 
-## 1. Approved repository topology
+## Resource grant and verification
 
-Use separate security and retention boundaries rather than one broad site for every client and lifecycle state.
+1. Review the customer tenant, exact working site/library/root and separate synthetic unrelated control site.
+2. Configure the distinct document app with Graph Sites.Selected and its own certificate.
+3. Apply only the approved exact-site write grant through the [customer-operated grantor procedure](Production-Entra-ID-Configuration#8-resolve-and-grant-the-selected-sharepoint-site). Admin consent alone is insufficient. Never grant the control site.
+4. Remove the temporary grantor and its delegated consent after retaining the exact permission receipt.
+5. Complete AuditSphere's nonce-bound consent, reviewed resource draft and [trusted resource verification](Production-Entra-ID-Configuration#9-verify-selected-resource-access). Require positive site/drive/root reads and unrelated-site HTTP 403 under the runtime identity.
+6. If separately authorized, upload/read/delete one uniquely named disposable file in the approved empty synthetic root; verify cleanup.
+7. Review/approve the exact folder template and activate the matching verified revision through the Application workflow.
 
-| Repository boundary | Production site placeholder | Libraries or roots | Purpose |
-| --- | --- | --- | --- |
-| Working | `<ProductionWorkingSiteUrl>` | `EngagementDocuments` and approved work folders | Routine engagement documents and synchronization |
-| Restricted | `<ProductionRestrictedSiteUrl>` | `ComplianceCases` | KYC and compliance material with tighter membership |
-| Records | `<ProductionRecordsSiteUrl>` | `ApprovedSnapshots`, `IssuedPackages`, `CompletedAuditFiles` | Approved snapshots, issued packages, and completed records |
+## Dedicated sites per client
 
-The site is a repository and security container. It is not the same thing as an Entra tenant, application registration, application installation, client, or engagement. Keep those identifiers distinct.
+[Dedicated client-site provisioning](Production-Entra-ID-Configuration#10-configure-dedicated-client-site-provisioning) is enabled by default behind an explicit fixed UTC rollout boundary. One site belongs to one client; annual engagements reuse its approved folder structure. Historical clients are not automatically migrated. Missing/conflicting rollout configuration blocks provisioning and cannot silently fall back to a shared site for rollout clients.
 
-## 2. Provision the sites and libraries
+The isolated client-sites provisioner has a separately approved Graph and SharePoint Sites.FullControl.All exception. The ordinary document identity retains Sites.Selected. Before staging the privileged key, replace the base API parent mount with the reviewed [narrow credential mounts](Production-Environment-Settings#api-credential-isolation-override) and verify actual process visibility.
 
-1. Create or select the production sites using the approved information architecture.
-2. Create the required document libraries and configure versioning, sharing, and external-access settings according to the approved policy.
-3. Record the stable production identifiers in the AuditSphere `RepositoryBinding` record:
+Assigned audit staff have Full Control over the entire client working site under [ADR-0006](https://github.com/nirzaf/AuditSphere/blob/master/docs/architecture/adr/auditsphere-architecture-adr-0006-client-sharepoint-site-staff-full-control-approved.md), including sibling engagements, sharing and deletion. This is external SharePoint authority, not a local application role. Managed-group reconciliation is asynchronous; direct grants/sharing links require separate administrator review.
 
-   - Entra tenant ID;
-   - SharePoint site ID;
-   - drive/library ID;
-   - root item ID where a root is used;
-   - repository purpose and sensitivity;
-   - allowed operations and approved application identity;
-   - approval, owner, and configuration version.
+## Evidence, records and recovery
 
-4. Resolve provider operations from the stored binding. Never accept an arbitrary Graph URL, site ID, drive ID, or item ID from a browser request. The current `Microsoft365Setup.razor` page records these values as a local draft; it does not verify or create provider resources.
-5. Keep client and engagement access in approved groups at the client/service/engagement boundary, with inheritance where appropriate. Do not put all staff in broad site members, and do not give clients direct SharePoint membership by default when the AuditSphere portal is the intended access path.
+Preserve exact source bytes, SHA-256 identities, provider item/version identities, approved bindings and immutable local receipts. An eTag/cTag is not a SHA-256, human decision or business revision. Keep restricted compliance bindings independently authorized; do not assert one working app or broad staff group is appropriate for every repository purpose.
 
-## 3. Add controlled metadata
+The authoritative issued release/archive store is separate from mutable working SharePoint sites. The selected read-only secondary archive needs independently verified copy hashes, exact grants, readback and staff denial. A folder name, local freeze or staff Full Control cannot prove external immutability. Purview/eSignature providers are outside product scope. Follow [ADR-0009](https://github.com/nirzaf/AuditSphere/blob/master/docs/architecture/adr/auditsphere-architecture-adr-0009-archive-authority-release-store-approved.md).
 
-Use controlled columns or provider metadata for the fields required by the approved contract:
+Required live evidence includes exact resource access, forbidden unrelated-site access, correct item/version byte readback, uncertain-outcome reconciliation without duplicates, staff membership addition/removal, direct-access ACL review and approved cross-store restore/recovery fencing. Record named owners, UTC times, provider request IDs, release SHA and current configuration revision without secrets or customer document content.
 
-`ClientID`, `EngagementID`, `ServiceType`, `Period`, `DocumentID`, `DocumentClass`, `SourceType`, `Confidentiality`, `TemplateVersion`, and `ArchivePackageID`.
-
-The provider adapter must preserve the exact bytes received. Capture a SHA-256 digest at receipt and verify it after storage and retrieval. Record provider version identifiers such as `eTag` or `cTag` as provider metadata, but do not treat them as SHA-256, approval, or business revision identifiers.
-
-## 4. Register the worker and grant selected access
-
-1. Register a production document worker app separately from the web-login app.
-2. Add Microsoft Graph **application** permission `Sites.Selected` and obtain administrator consent.
-3. For every approved working or records site, use the controlled provisioning/admin path to grant only the required site role to the correct application. Record the app ID, site ID, role (`read` or `write` as tested), approver, and date.
-4. Verify the effective permission using a positive and negative test. A successful admin consent screen is not proof that the app can access the intended site.
-5. Do not give a routine worker `Sites.Read.All`, `Sites.ReadWrite.All`, or `Sites.FullControl.All` to avoid fixing a missing site grant by widening tenant access.
-
-Read the [Microsoft Graph permissions reference](https://learn.microsoft.com/en-us/graph/permissions-reference) before approving a permission change.
-
-## 5. Records boundary
-
-Records handling is separate from routine upload and synchronization. A working-site binding must not absorb restricted compliance or final-record repositories. Preserve exact approved bytes, SHA-256 identities, human decisions, and archive manifests without claiming Purview provider enforcement.
-
-## 6. Provider capability matrix
-
-Test the exact production identity and bindings before activation:
-
-| Capability | Positive evidence | Negative or boundary evidence |
-| --- | --- | --- |
-| Metadata | Controlled fields are written and read back | Unapproved field or repository is rejected |
-| Upload | Upload session completes and item ID is recorded | Timeout/retry does not create a duplicate |
-| Exact content | Downloaded bytes match the recorded SHA-256 | Wrong digest or wrong version fails closed |
-| Versions | Approved version can be retrieved by stable version ID | Guessing an item or version ID is rejected |
-| Reconciliation | Delta/reconciliation finds the same artifact after uncertainty | Repeated reconciliation does not duplicate work |
-| Archive custody | Exact approved bytes and SHA-256 identity read back from the selected records repository | A local manifest without repository readback is not external custody evidence |
-| Throttling | Retry/backoff and uncertain-result handling are observed | Permanent deny and exhausted retry are visible and safe |
-
-Keep the current adapter fail-closed until approved live credentials and evidence exist. A local simulation or a mocked provider result must not be recorded as production success.
-
-## 7. Security isolation tests
-
-Retain results for the real selected grants:
-
-- client A can access A; client A cannot access B;
-- engagement A can access its approved working root; unrelated engagement access is denied;
-- restricted compliance content is unavailable to the routine working identity;
-- records content is available only to the approved records identity and authorized staff;
-- wrong tenant, unrelated site, guessed IDs, disabled identity, and stale session all fail closed;
-- removing a site grant removes effective access;
-- direct SharePoint URLs are used only for a user's authenticated browser and never expose Graph tokens.
-
-## 8. Runtime and recovery controls
-
-Keep production effects disabled until the provider, identity, and operations gates are approved:
-
-```text
-ExternalEffects__Enabled=false
-ExternalEffects__DeploymentEpoch=<positive-deployment-epoch>
-Application__AllowSimulationAdapters=false
-```
-
-Use the deployment epoch/fence and recovery quarantine. A restored database's active flag is not permission to resume external effects; require a fresh deployment fence and reconciliation after restore. Revoke selected grants or disable the worker if an external dependency or binding is uncertain.
-
-## 9. Go-live evidence
-
-- [ ] Approved site topology and library names are recorded.
-- [ ] Stable tenant/site/drive/root IDs are stored in repository bindings.
-- [ ] Selected application grants list the exact app ID, site ID, role, approver, and date.
-- [ ] Versioning, sharing, groups, and external-access settings were reviewed.
-- [ ] Controlled metadata and SHA-256 readback were verified.
-- [ ] Positive and negative client, engagement, tenant, and revocation tests passed.
-- [ ] Exact approved archive bytes, SHA-256 identity, and selected records-repository readback are attached.
-- [ ] Timeout, retry, reconciliation, throttling, and restore-fence evidence is attached.
-- [ ] Production activation has a named owner, deployment epoch, release ID, and independent review.
-
-Documentation alone is not evidence. Attach observed Graph/SharePoint results and timestamps without including secrets or tokens.
+Current live M365 workers are Acceptance-only; Azure provider credential wiring and Production live-worker composition remain engineering/release gates. Following this documentation does not accept a production environment.

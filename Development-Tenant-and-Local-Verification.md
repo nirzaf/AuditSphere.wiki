@@ -1,5 +1,7 @@
 # Development tenant and local verification
 
+**Status: HISTORICAL development record.** The pinned source/commands below predate Blazor retirement. Read current repository AGENTS.md and the [client-tenant CLI guide](Production-Entra-ID-Configuration) for operative instructions. Do not recreate the retired host or run complete local regressions from this dated record.
+
 This guide records the **Development** setup used to exercise AuditSphereOps with a Microsoft Entra developer tenant and synthetic PostgreSQL clients. It is an operator procedure, not a production deployment recipe or acceptance record. Use the [Production Configuration Guide](Production-Configuration-Guide) and [Production Entra ID Configuration](Production-Entra-ID-Configuration) for production requirements. The [execution ledger](https://github.com/nirzaf/AuditSphere/blob/7469313/docs/execution/status.json) holds the observed checks and remaining gates; source and evidence revisions are identified there.
 
 ## Prerequisites and boundary
