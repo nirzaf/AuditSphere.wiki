@@ -103,7 +103,7 @@ Each capability directory contains `certificate.pem` and `private-key.pem`. The 
 | `outbound-mail` | `TenantAdministration:OutboundMail:*` | Isolated mail worker uses `GraphMail:*` |
 | `client-sites` | No API credential prefix | Isolated client-sites worker only: `ClientSites:CertificatePath`, `PrivateKeyPath` |
 
-**Current mount limitation:** base Compose mounts the whole parent M365 directory into the API. If the privileged client-sites key is placed under that parent, the parent mount exposes it to the API too. Do not infer isolation from configured certificate paths. Use the [reviewed isolation override example](Production-Environment-Settings#api-credential-isolation-override), or an equivalent approved secret-store layout, before staging that key. The example uses Compose `!override` (version 2.24.4+) to preserve the three existing data mounts and replace the parent credential mount with the six allowed capability directories. Create empty protected directories for disabled capabilities or omit their individual mount in the reviewed copy. It does not auto-apply to any running deployment. [Docker merge semantics](https://docs.docker.com/reference/compose-file/merge/#replace-value).
+**Credential isolation:** current base Compose mounts six individual read-only API capability directories and excludes their parent and the privileged client-sites key. `create_host_path: false` requires existing host directories; prepare protected empty directories for disabled capabilities. Existing containers retain earlier mounts until reviewed recreation and process-level inspection. Never stage the privileged key while an old API still sees the parent. The [isolation override example](Production-Environment-Settings#api-credential-isolation-override) supplies the same layout for older base revisions, using Compose `!override` (2.24.4+) to preserve the three data mounts. Updating a file does not change a running deployment. [Docker merge semantics](https://docs.docker.com/reference/compose-file/merge/#replace-value).
 
 All mounts must be read-only and readable by the release image's actual process UID/GID. Check the deployed model and actual container visibility. Do not display key contents. Mail/PBC workers must not see sibling capability credentials, and no API/mail/PBC process may see the client-sites provisioner key.
 
@@ -227,8 +227,10 @@ CLIENT_SITES_CUSTODIAN_OBJECT_ID=
 CLIENT_SITES_ADMINISTRATOR_USER_ID=
 
 # Certificate and private-key paths are fixed in compose.yaml; there are no .env path overrides.
-# Before staging a privileged client-sites key, apply a reviewed narrow API mount layout
-# such as m365-isolation.override.example.yaml; the base API mounts the whole parent directory.
+# The base API mounts six individual capability directories read-only, never their parent
+# or the privileged client-sites directory. Create protected empty directories for disabled
+# capabilities before API recreation; create_host_path=false refuses absent host paths.
+# Existing containers keep their old mounts until explicitly recreated and inspected.
 # Store certificate.pem and private-key.pem on the VPS under
 # /opt/auditsphere/storage/m365-credentials/<capability>/, never in this file or repository.
 # Compose mounts these read-only at the following container paths:
@@ -250,7 +252,8 @@ Reviewed example requiring Docker Compose 2.24.4+. Include it explicitly in ever
 # Operator-reviewed example; never included automatically.
 # Requires Docker Compose >= 2.24.4 for !override.
 # Copy/include only after adapting paths and reviewing the final merged model.
-# Replaces the API's parent M365 credential mount with individual capability mounts.
+# Compatibility example for older source revisions with the broad API parent mount.
+# Current base compose.yaml already uses these individual capability mounts.
 # The privileged client-sites key is intentionally excluded.
 services:
   api:

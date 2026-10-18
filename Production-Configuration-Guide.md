@@ -11,7 +11,7 @@ AuditSphere uses the existing ASP.NET Core API with Angular staff/client interfa
 
 ## Hosting support must be resolved first
 
-The [Hostinger source composition](https://github.com/nirzaf/AuditSphere/blob/master/infra/hostinger-acceptance/compose.yaml) is a fixed-host synthetic Acceptance environment. It requires reviewed customer URL, TLS/proxy, project/network/port, storage and credential adaptation before reuse. The API parent credential mount must be narrowed before privileged provisioner credentials are staged beneath it.
+The [Hostinger source composition](https://github.com/nirzaf/AuditSphere/blob/master/infra/hostinger-acceptance/compose.yaml) is a fixed-host synthetic Acceptance environment. It requires reviewed customer URL, TLS/proxy, project/network/port, storage and credential adaptation before reuse. Current source mounts six individual API credential directories read-only and excludes the parent and privileged provisioner key. Prepare protected directories before approved API recreation and inspect actual mounts; older running containers can retain the broad parent mount.
 
 Current core workers support Production with external effects off. Live mail/PBC/client-sites workers are composed only in Acceptance. Azure production templates contain core groups; Azure Acceptance lists external groups but lacks their complete live enablement/credential wiring. These are engineering/release prerequisites, not reasons to relax startup guards or run real customer data as Acceptance.
 
