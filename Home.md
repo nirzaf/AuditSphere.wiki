@@ -1,5 +1,7 @@
 # AuditSphere production deployment
 
+The [unattended Hostinger GBS beta release lane](https://github.com/nirzaf/AuditSphere/blob/master/infra/hostinger-acceptance/auditsphere-deployment-hostinger-acceptance-current.md#approved-unattended-gbs-beta-policy) governs routine software deployment to the enrolled disposable beta at audit.steaudit.com. It verifies exact-source fast checks, immutable images, migrations and live health. Production recovery and approval instructions below govern separately protected retained-data and production deployments.
+
 This Wiki is the operational entry point for deploying AuditSphereOps, a .NET 10 / ASP.NET Core API + Angular UI (with a legacy Blazor rollback host) / EF Core / PostgreSQL modular monolith with Microsoft Entra ID and selected-resource SharePoint/Microsoft Graph integration.
 
 This Wiki is the primary source for deployment-guidance documentation. Update these pages first; Google Docs and other copied guides are non-authoritative convenience copies and may be stale.

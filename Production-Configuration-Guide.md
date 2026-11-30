@@ -1,5 +1,7 @@
 # Production Configuration Guide
 
+The [unattended Hostinger GBS beta release lane](https://github.com/nirzaf/AuditSphere/blob/master/infra/hostinger-acceptance/auditsphere-deployment-hostinger-acceptance-current.md#approved-unattended-gbs-beta-policy) governs routine software deployment to the enrolled disposable beta at audit.steaudit.com. It verifies exact-source fast checks, immutable images, migrations and live health. Production recovery and approval instructions below govern separately protected retained-data and production deployments.
+
 AuditSphereOps uses Microsoft Entra ID for staff identity, local database grants for application authorization, and selected-resource SharePoint Online/Graph access for approved document storage.
 
 This Wiki is the primary source for deployment guidance. Update it when the implementation, approved topology, or operational procedure changes; do not rely on a copied Google Doc as the current runbook.
